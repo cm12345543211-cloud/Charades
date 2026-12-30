@@ -289,8 +289,11 @@ function answer(ok){if(state!=="play")return;state="flash";streak=ok?streak+1:0;
 function finish(){clearInterval(timer);state="off";beep(440);lock&&lock.release().catch(()=>{});document.fullscreenElement&&document.exitFullscreen().catch(()=>{});const n=results.filter(r=>r[0]==="✓").length,key=topic+level,best=load("best"),record=n>(best[key]||0);if(record){best[key]=n;store("best",best)}
 const perfect=n>=5&&n===results.length;if(record||perfect)rain(perfect?["🏆","🎆","👑"]:["🎉","⭐"],60);
 $("score").textContent=(perfect?"Perfect! ":"")+n+" right"+(record?" · New best!":" · Best "+(best[key]||0));$("list").textContent=results.join("\n");show("end");ad()}
+let placed=false,since=0;
+$("play").addEventListener("pointerdown",()=>{if(state==="ready"&&!sensed)placed=true});
 function tilt(e){if(e.beta===null||e.gamma===null)return;sensed=true;$("hint").hidden=true;
 const z=Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180);
+if(state==="ready"&&!placed){const up=Math.abs(z)<.35&&Math.abs(Math.sin(e.beta*Math.PI/180))<.45;if(!up)since=0;else if(!since)since=Date.now();else if(Date.now()-since>800)placed=true}
 if(Math.abs(z)<.3)armed=true;else if(armed&&state==="play"&&Math.abs(z)>.65){armed=false;answer((z<0)!==$("flip").checked)}}
 let perms=null,motion="";
 (async()=>{try{perms=window.claude?await window.claude.use("permissions"):null;if(perms)motion=await perms.state("motion")}catch(e){}
@@ -304,9 +307,10 @@ try{await document.documentElement.requestFullscreen()}catch(e){}
 try{await screen.orientation.lock("landscape")}catch(e){}
 try{lock=await navigator.wakeLock.request("screen")}catch(e){}
 deck=[];results=[];streak=0;$("pause").textContent="Pause";armed=sensed=false;$("hint").hidden=false;state="ready";show("play");$("play").className="on";let c=+$("count").value||3;left=+$("secs").value||[120,60,30][level];
-$("time").textContent="Get ready";say(c);
+$("time").textContent="Get ready";placed=false;since=0;let shown=false;say("Put the phone on your forehead, screen facing out");
 clearInterval(timer);timer=setInterval(()=>{
 if(state==="pause")return;
+if(!placed)return;if(!shown){shown=true;say(c);return}
 if(c>0){c--;if(c)say(c);else{$("time").textContent=left;next()}return}
 left--;$("time").textContent=left;
 if(left<=0)finish()},1000)}
