@@ -153,6 +153,8 @@ input[type=range]{accent-color:var(--accent)}
 .bar{border-radius:18px}
 #splash{position:fixed;inset:0;z-index:40;background:#221c35;color:#fffdf6;display:flex;align-items:center;justify-content:center;font:3.5rem "Charades Chunk",sans-serif;animation:bye .5s 1.1s forwards;pointer-events:none}@keyframes bye{to{opacity:0;visibility:hidden}}
 #goal2{height:18px;border:3px solid #221c35;border-radius:99px;background:var(--card);overflow:hidden}#goal2 i{display:block;height:100%;background:#1f7a54;transition:width .8s}
+.res{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.res i{font-style:normal;flex:none;width:104px;border-radius:99px;padding:4px 0;text-align:center;color:#fff;background:#a81f29}.res[aria-pressed=true] i{background:#137a35}
 </style>
 </head>
 <body>
@@ -192,7 +194,7 @@ input[type=range]{accent-color:var(--accent)}
 <label>Sound style<select id="tone"><option value="sine">Soft</option><option value="triangle">Bell</option><option value="square">Arcade</option></select></label>
 <label><input type="checkbox" id="sudden">Sudden death (one pass ends it)</label>
 <label><input type="checkbox" id="lefty">Left-handed (swap tap sides)</label>
-<button id="backup">Copy my custom topics</button><button id="restore">Unhide removed words</button><button id="wipe">Reset stats</button>
+<button id="backup">Copy my custom topics</button><button id="wipe">Reset stats</button>
 <button id="forget">Reset used cards</button>
 <label><input type="checkbox" id="oneline">Dynamic words (shrink long words to fit one line)</label>
 <h2>Your own topic</h2>
@@ -435,11 +437,10 @@ $("xback").onclick=()=>show("home");
 const X={daily:()=>{const k=Object.keys(raw)[Math.floor(Date.now()/864e5)%20];$("find").value="";draw();[...$("topics").children].find(b=>b.dataset.k===k).click()},
 stats:()=>page("Stats",[[`Rounds played: ${st.games}`],[`Words guessed: ${st.right}`],[`Best streak: ${st.streak}`],[`Car games: ${st.car}`],["Recent rounds\n"+(st.hist.join("\n")||"None yet")],["Words to practice\n"+(st.missed.join(", ")||"None yet")]]),
 badges:()=>page("Badges",[["First round",st.games>0],["10 rounds",st.games>=10],["100 words",st.right>=100],["5 in a row",st.streak>=5],["Perfect round",st.perfect>0],["Road tripper",st.car>0],["Collector: 3 favorites",st.fav.length>=3]].map(([n,v])=>[(v?"Unlocked: ":"Locked: ")+n,v])),
-help:()=>page("How to play",[["Hold the phone on your forehead. Friends act out or describe the word."],["Tilt down or tap right when you get it. Tilt up or tap left to pass."],["In Car Mode a passenger holds the phone and gives clues."],["Tap a word on the score screen to stop seeing it."]]),
+help:()=>page("How to play",[["Hold the phone on your forehead. Friends act out or describe the word."],["Tilt down or tap right when you get it. Tilt up or tap left to pass."],["In Car Mode a passenger holds the phone and gives clues."],["On the score screen, tap a word to switch it between right and wrong."]]),
 mute:()=>{$("sound").checked=!$("sound").checked;$("sound").dispatchEvent(new Event("input"));look()}};
 document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>X[b.dataset.x]());
 $("backup").onclick=async()=>{try{await navigator.clipboard.writeText(Object.entries(mine).map(([k,v])=>k+": "+v.join(", ")).join("\n"));$("note").textContent="Copied."}catch(e){$("note").textContent="Couldn’t copy on this phone."}};
-$("restore").onclick=()=>{st.ban=[];save();$("note").textContent="All words are back."};
 $("wipe").onclick=()=>{st={games:0,right:0,streak:0,car:0,perfect:0,hist:[],fav:[],ban:st.ban,missed:[]};save();$("note").textContent="Stats reset."};
 $("done").addEventListener("click",look);look();draw();sync();
 }
@@ -458,7 +459,7 @@ ICONS.push('<path d="M6 6h18l20 20-18 18L6 24z"/><circle cx="15" cy="15" r="3"/>
 builtIn["Mega Mix"]=[...new Set(Object.keys(raw).flatMap(k=>levels[k][0]))];levels["Mega Mix"]=[0,1,2].map(i=>[...new Set(Object.keys(raw).flatMap(k=>levels[k][i]))]);
 }
 let seen=new Set(Object.values(load("seen")));
-function fresh(src){const own=new Set(Object.values(load("topics")).flat().concat(Object.keys(builtIn).filter(k=>k.includes("Spicy")||k.includes("Stores")).flatMap(k=>Object.values(levels[k]).flat())));src=src.filter(w=>own.has(w)||w.endsWith("?")||!/\s/.test(w));const ban=load("stats").ban||[],ok=w=>!seen.has(w)&&!ban.includes(w);let free=src.filter(ok);
+function fresh(src){const own=new Set(Object.values(load("topics")).flat().concat(Object.keys(builtIn).filter(k=>k.includes("Spicy")||k.includes("Stores")).flatMap(k=>Object.values(levels[k]).flat())));src=src.filter(w=>own.has(w)||w.endsWith("?")||!/\s/.test(w));const ban=[],ok=w=>!seen.has(w)&&!ban.includes(w);let free=src.filter(ok);
 if(!free.length){src.forEach(w=>seen.delete(w));free=src.filter(w=>!ban.includes(w)&&!results.some(r=>r.slice(2)===w));if(!free.length)free=src.filter(w=>w!==word);if(!free.length)free=src}
 const w=free[Math.random()*free.length|0];seen.add(w);store("seen",[...seen]);return w}
 next=()=>{let list=levels[topic]?levels[topic][level]:all()[topic];if(levels[topic]&&list.every(x=>results.some(r=>r.slice(2)===x)))list=levels[topic].flat();word=fresh(list);$("play").className="on";state="play";say(word)};
@@ -509,7 +510,7 @@ btn("Practice missed words",()=>custom("Practice",(load("stats").missed||[])));
 btn("Show hidden topics",()=>{d.hidden=[];keep();draw()});
 btn("Share this game",async()=>{try{await navigator.share({title:"Charades",url:location.href})}catch(e){}});
 const opt=(id,t,on)=>{const l=el("label","",tools),c=el("input","",l);c.type="checkbox";c.checked=cfg[id]??on;l.append(t);c.onchange=()=>{cfg[id]=c.checked;store("cfg",cfg)};return c};
-const teams=opt("teams","Team scoreboard",false),bonus=opt("bonus","+10s for 5 in a row",true),voice=opt("voice","Speak the score",false);
+const teams=opt("teams","Team scoreboard",false),voice=opt("voice","Speak the score",false);
 btn("Reset team scores",()=>{d.scores=[0,0];d.team=0;keep()});
 const imp=el("textarea","",tools);imp.placeholder="Restore: Topic: word, word";
 btn("Import backup",()=>{imp.value.split("\n").forEach(r=>{const[n,w]=r.split(":");if(w&&!builtIn[n.trim()])mine[n.trim()]=w.split(",").map(x=>x.trim()).filter(Boolean)});store("topics",mine);draw()});
@@ -519,7 +520,7 @@ $("topics").addEventListener("click",()=>info.textContent=`${new Set(levels[topi
 el("button","Hide this topic",$("level")).onclick=()=>{d.hidden.push(topic);keep();draw();show("home")};
 let began,prev,best;
 const oldStart=start;start=async()=>{d.last=[topic,level];d.recent=[topic,...d.recent.filter(k=>k!==topic)].slice(0,3);keep();began=0;best=99;await oldStart()};$("again").onclick=start;
-const oldAnswer=answer;answer=ok=>{if(state!=="play")return;const now=Date.now();if(ok)best=Math.min(best,(now-prev)/1000);prev=now;oldAnswer(ok);if(ok&&bonus.checked&&streak&&streak%5===0)left+=10};
+const oldAnswer=answer;answer=ok=>{if(state!=="play")return;const now=Date.now();if(ok)best=Math.min(best,(now-prev)/1000);prev=now;oldAnswer(ok)};
 const stars=el("div","");stars.id="stars3";$("score").after(stars);const facts=el("p","");stars.after(facts);
 const oldFinish=finish;finish=()=>{oldFinish();const n=results.filter(r=>r[0]==="✓").length,pct=results.length?Math.round(n/results.length*100):0,mins=began?(Date.now()-began)/60000:1;
 if(!d.count&&n)d.days++;d.day=today;d.count+=n;
@@ -640,7 +641,7 @@ draw();
 <script>
 {
 const of=finish;finish=()=>{const key=topic+level,before=load("best")[key]||0;of();
-[...$("list").children].forEach((b,i)=>{const show=()=>{const ok=results[i][0]==="✓";b.textContent=results[i]+(ok?"  (tap if wrong)":"  (tap if right)")};show();
+[...$("list").children].forEach((b,i)=>{const show=()=>{const ok=results[i][0]==="✓";b.className="res";b.setAttribute("aria-pressed",ok);b.textContent="";b.append(Object.assign(document.createElement("span"),{textContent:results[i].slice(2)}),Object.assign(document.createElement("i"),{textContent:ok?"✓ Right":"✗ Wrong"}))};show();
 b.onclick=()=>{const ok=results[i][0]!=="✓";results[i]=(ok?"✓ ":"– ")+results[i].slice(2);show();const n=results.filter(r=>r[0]==="✓").length;
 const best=load("best");best[key]=Math.max(before,n);store("best",best);window.fixStats(ok?1:-1);$("score").textContent=n+" right";window.retally()}})};
 }
