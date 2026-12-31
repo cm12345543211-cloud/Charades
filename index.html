@@ -124,6 +124,35 @@ select.gx{display:none}
 #play.lefty #pass,#drive.lefty #skip{left:auto;right:0}#play.lefty #right,#drive.lefty #got{right:auto;left:0}
 #pbar{position:absolute;left:0;bottom:0;height:8px;background:var(--accent)}
 .row{display:flex;gap:8px;width:100%}.row button{padding:10px 4px;font-size:.9rem}
+
+html.touch #play.on{inset:auto;top:50%;left:50%;width:var(--long);height:var(--short);transform:translate(-50%,-50%) rotate(var(--p));padding:14px 48px}
+html.turned section.on:not(#play),html.turned #ad:not([hidden]),html.turned #sheet:not([hidden]){position:fixed;inset:auto;top:50%;left:50%;width:var(--short);height:var(--long);min-height:0;overflow:auto;transform:translate(-50%,-50%) rotate(var(--r));background-color:var(--bg)}
+body{background-image:radial-gradient(#8883 1.5px,transparent 2px);background-size:18px 18px}
+section.on{animation:enter .35s cubic-bezier(.2,.9,.3,1.2)}@keyframes enter{from{opacity:0;translate:0 30px;scale:.96}}
+#topics button{position:relative;overflow:hidden;animation:enter .4s backwards;animation-delay:calc(var(--i)*40ms)}
+#topics button::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff5 50%,transparent 60%);translate:-120%;animation:shine 5s infinite;animation-delay:calc(var(--i)*.2s);pointer-events:none}
+@keyframes shine{20%,100%{translate:120%}}
+#topics button:active svg{animation:wig .3s infinite}@keyframes wig{50%{rotate:12deg}}
+#home h1{animation:bob 2.5s ease-in-out infinite}@keyframes bob{50%{rotate:3deg;scale:1.03}}
+#car-open{animation:beat 2s infinite}@keyframes beat{10%{scale:1.04}20%{scale:1}}
+#opts2{animation:up .3s}@keyframes up{from{translate:0 100%}}
+#ad:not([hidden]){animation:enter .3s}
+.ripple{position:fixed;width:20px;height:20px;margin:-10px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;z-index:30;animation:rip .45s forwards}@keyframes rip{to{scale:4;opacity:0}}
+[data-l="0"]{background:#1f7a54}[data-l="1"]{background:#c96a12}[data-l="2"]{background:#221c35}
+#play #word{border:5px solid currentColor;border-radius:28px;padding:10px;width:92%}
+#play #time{background:var(--card);color:var(--text);border:3px solid #221c35;border-radius:99px;padding:0 22px}
+#play.low #time{background:#e4472f;color:#fff;animation:shake .25s infinite}@keyframes shake{50%{translate:5px}}
+#stars3{font-size:3rem;text-align:center;color:#e8a800;letter-spacing:.2em;animation:enter .6s .2s backwards}
+#list>*{animation:enter .3s backwards}#list{display:grid;gap:8px}
+#settings label,#settings details{background:var(--card);color:var(--text);border-radius:16px;padding:10px}
+input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:99px;background:#999;position:relative;transition:.2s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+input[type=checkbox]:checked{background:#1f7a54}input[type=checkbox]:checked::after{translate:20px}
+input[type=range]{accent-color:var(--accent)}
+#prog{position:fixed;top:0;left:0;height:5px;background:var(--accent);z-index:12}
+.bar{border-radius:18px}
+#splash{position:fixed;inset:0;z-index:40;background:#221c35;color:#fffdf6;display:flex;align-items:center;justify-content:center;font:3.5rem "Charades Chunk",sans-serif;animation:bye .5s 1.1s forwards;pointer-events:none}@keyframes bye{to{opacity:0;visibility:hidden}}
+#goal2{height:18px;border:3px solid #221c35;border-radius:99px;background:var(--card);overflow:hidden}#goal2 i{display:block;height:100%;background:#1f7a54;transition:width .8s}
 </style>
 </head>
 <body>
@@ -165,6 +194,7 @@ select.gx{display:none}
 <label><input type="checkbox" id="lefty">Left-handed (swap tap sides)</label>
 <button id="backup">Copy my custom topics</button><button id="restore">Unhide removed words</button><button id="wipe">Reset stats</button>
 <button id="forget">Reset used cards</button>
+<label><input type="checkbox" id="oneline">Dynamic words (shrink long words to fit one line)</label>
 <h2>Your own topic</h2>
 <input id="name" placeholder="Topic name">
 <textarea id="words" rows="4" placeholder="Words separated by commas or new lines"></textarea>
@@ -174,8 +204,10 @@ select.gx{display:none}
 <p id="note" role="status"></p>
 <details><summary>Admin panel</summary>
 <input id="code" type="password" placeholder="Admin code" autocapitalize="off" autocomplete="off">
+<label><input type="checkbox" id="adult">Everyone playing is 18 or older</label>
 <button id="unlock">Submit</button>
-<button id="adsOn">Turn ads back on</button>
+<div id="perks" hidden></div>
+<button id="lock" hidden>Lock admin again</button>
 <p id="adm" role="status"></p>
 </details>
 <button class="go" id="done">Done</button>
@@ -212,7 +244,6 @@ select.gx{display:none}
 </section>
 <section id="extra"><h1 id="xt"></h1><div id="xb"></div><button class="go" id="xback">Done</button></section>
 <div id="sheet" hidden><div id="opts2" role="listbox"></div></div>
-<div id="ad" hidden role="button" tabindex="0"><h2>Pretend ad break</h2><div id="left" aria-live="polite">50</div><p>Tap anywhere to skip</p></div>
 <section id="play">
 <div id="swipe" aria-hidden="true"></div>
 <div id="time"></div>
@@ -304,7 +335,7 @@ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.re
 try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
 addEventListener("deviceorientation",tilt);
 try{await document.documentElement.requestFullscreen()}catch(e){}
-try{await screen.orientation.lock("landscape")}catch(e){}
+try{await screen.orientation.lock("portrait")}catch(e){}
 try{lock=await navigator.wakeLock.request("screen")}catch(e){}
 deck=[];results=[];streak=0;$("pause").textContent="Pause";armed=sensed=false;$("hint").hidden=false;state="ready";show("play");$("play").className="on";let c=+$("count").value||3;left=+$("secs").value||[120,60,30][level];
 $("time").textContent="Get ready";placed=false;since=0;let shown=false;say("Put the phone on your forehead, screen facing out");
@@ -315,12 +346,7 @@ if(c>0){c--;if(c)say(c);else{$("time").textContent=left;next()}return}
 left--;$("time").textContent=left;
 if(left<=0)finish()},1000)}
 $("again").onclick=start;
-let taps50=50;
-function ad(){if(cfg.noads)return;taps50=50;$("left").textContent=50;$("ad").hidden=false}
-const hit=e=>{e.preventDefault();$("left").textContent=--taps50;if(taps50<=0)$("ad").hidden=true};
-$("ad").onpointerdown=hit;$("ad").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat)hit(e)};
-$("unlock").onclick=()=>{if($("code").value.trim()!=="YES2027!"){$("adm").textContent="Wrong code.";return}cfg.noads=true;store("cfg",cfg);$("code").value="";$("adm").textContent="Ads removed."};
-$("adsOn").onclick=()=>{cfg.noads=false;store("cfg",cfg);$("adm").textContent="Ads are on."};
+function ad(){}
 $("find").oninput=draw;
 $("random").onclick=()=>{const b=[...$("topics").children].filter(x=>!x.hidden);if(b.length)b[Math.random()*b.length|0].click()};
 let held="";
@@ -342,7 +368,7 @@ const f=left/total,d=$("drive");$("bar").firstChild.style.width=Math.min(100,f*1
 d.classList.toggle("dusk",f<.5&&left>10);d.classList.toggle("night",left<=10);d.classList.toggle("hurry",left<=10&&left>0);
 $("auto").style.left="calc("+Math.max(0,Math.min(1,1-f))*100+"% - "+Math.max(0,Math.min(1,1-f))*80+"px)";
 $("streak").textContent=run>1?run+" in a row!":"";$("undo").disabled=!hist.length};
-function draw1(){const t=$("ctopic").value,l=+$("clevel").value;const src=t==="Road Trip"?road:t==="Everything mixed"?Object.keys(all()).flatMap(k=>levels[k]?levels[k][l]:all()[k]):levels[t]?levels[t][l]:all()[t];word=fresh([...new Set(src)])||"Done!";$("cword").textContent=word;$("cword").style.visibility="visible";$("hide").textContent="Hide"}
+function draw1(){const t=$("ctopic").value,l=+$("clevel").value;const src=t==="Road Trip"?road:t==="Everything mixed"?Object.keys(all()).filter(k=>!k.includes("Spicy")).flatMap(k=>levels[k]?levels[k][l]:all()[k]):levels[t]?levels[t][l]:all()[t];word=fresh([...new Set(src)])||"Done!";$("cword").textContent=word;$("cword").style.visibility="visible";$("hide").textContent="Hide"}
 function turn(){$("who").textContent="Pass to "+name(g.team);$("race").innerHTML=g.score.map((v,i)=>`<div><i style="width:${Math.min(100,v/$("goal").value*100)}%;background:${COL[i]}"></i></div>`).join("");$("board").textContent=board();$("rule").textContent=$("dare").checked?"Clue rule: "+rules[Math.random()*rules.length|0]:"Never say the word.";show("turn")}
 function end(){clearInterval(tick);beep(440);$("steal").hidden=false;const done=g.score.some(s=>s>=+$("goal").value)&&g.team===1;g.team=1-g.team;turn();if(done)win();ad()}
 function win(){clearInterval(tick);const[a,b]=g.score;$("who").textContent=a===b?"It’s a tie!":name(a>b?0:1)+" wins!";$("rule").textContent="Game over. "+g.turns+" turns played.";$("ready").textContent="Play again";g.over=true}
@@ -431,10 +457,10 @@ ICONS.push('<path d="M6 6h18l20 20-18 18L6 24z"/><circle cx="15" cy="15" r="3"/>
 builtIn["Mega Mix"]=[...new Set(Object.keys(raw).flatMap(k=>levels[k][0]))];levels["Mega Mix"]=[0,1,2].map(i=>[...new Set(Object.keys(raw).flatMap(k=>levels[k][i]))]);
 }
 let seen=new Set(Object.values(load("seen")));
-function fresh(src){const own=new Set(Object.values(load("topics")).flat());src=src.filter(w=>own.has(w)||!/\s/.test(w));const ban=load("stats").ban||[],ok=w=>!seen.has(w)&&!ban.includes(w);let free=src.filter(ok);
-if(!free.length){src.forEach(w=>seen.delete(w));free=src.filter(w=>!ban.includes(w)&&!results.some(r=>r.slice(2)===w));if(!free.length)return}
+function fresh(src){const own=new Set(Object.values(load("topics")).flat().concat(Object.keys(builtIn).filter(k=>k.includes("Spicy")).flatMap(k=>builtIn[k])));src=src.filter(w=>own.has(w)||w.endsWith("?")||!/\s/.test(w));const ban=load("stats").ban||[],ok=w=>!seen.has(w)&&!ban.includes(w);let free=src.filter(ok);
+if(!free.length){src.forEach(w=>seen.delete(w));free=src.filter(w=>!ban.includes(w)&&!results.some(r=>r.slice(2)===w));if(!free.length)free=src.filter(w=>w!==word);if(!free.length)free=src}
 const w=free[Math.random()*free.length|0];seen.add(w);store("seen",[...seen]);return w}
-next=()=>{const w=fresh(levels[topic]?levels[topic][level]:all()[topic]);if(!w)return finish();word=w;$("play").className="on";state="play";say(word)};
+next=()=>{let list=levels[topic]?levels[topic][level]:all()[topic];if(levels[topic]&&list.every(x=>results.some(r=>r.slice(2)===x)))list=levels[topic].flat();word=fresh(list);$("play").className="on";state="play";say(word)};
 $("forget").onclick=()=>{seen=new Set();store("seen",[]);$("note").textContent="All cards can appear again."};
 draw();
 </script>
@@ -451,6 +477,85 @@ draw();
 {
 const k="\ud83d\udd1e Adults Only",w="Mortgage,Taxes,Commute,Deadline,Meeting,Paycheck,Overtime,Promotion,Resignation,Interview,Rent,Bills,Budget,Laundry,Groceries,Insomnia,Caffeine,Hangover,Cocktail,Wedding,Honeymoon,Divorce,Proposal,Flirting,Blushing,Snoring,Babysitting,Diapers,Carpool,Parking,Jury,Audit,Invoice,Spreadsheet,Email,Voicemail,Networking,Gossip,Reunion,Diet,Gym,Wrinkles,Retirement,Pension,Warranty,Plumber,Mowing,Recycling,Renovation,Mechanic,Dentist,Colonoscopy,Chiropractor,Therapist,Landlord,Neighbor,Inbox,Overdraft,Karaoke,Napping".split(",");raw[k]=w.join();levels[k]=[0,1,2].map(i=>w.filter((_,j)=>j%3===i));builtIn[k]=levels[k][0];
 ICONS.push('<path d="M8 8h32L24 26zM24 26v16M14 42h20"/><circle cx="31" cy="12" r="4"/>');draw();
+}
+</script>
+<script>
+{
+const root=document.documentElement,el=(t,h,p)=>{const e=document.createElement(t);e.textContent=h;p&&p.append(e);return e};
+if(matchMedia("(pointer:coarse)").matches)root.classList.add("touch");
+function turn(){const a=((screen.orientation?screen.orientation.angle:window.orientation)||0),w=innerWidth,h=innerHeight,s=root.style;s.setProperty("--long",Math.max(w,h)+"px");s.setProperty("--short",Math.min(w,h)+"px");s.setProperty("--p",(90-a)+"deg");s.setProperty("--r",-a+"deg");root.classList.toggle("turned",root.classList.contains("touch")&&w>h)}
+addEventListener("resize",turn);addEventListener("orientationchange",()=>setTimeout(turn,100));turn();
+el("div","Charades",document.body).id="splash";setTimeout(()=>$("splash").remove(),1800);
+el("div","",document.body).id="prog";addEventListener("scroll",()=>$("prog").style.width=scrollY/Math.max(1,document.body.scrollHeight-innerHeight)*100+"%");
+addEventListener("pointerdown",e=>{if(e.target.closest("button")&&!e.target.closest("#play,#drive")){const r=el("i","",document.body);r.className="ripple";r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";setTimeout(()=>r.remove(),500)}});
+let d=Object.assign({day:"",count:0,days:0,recent:[],hidden:[],last:null,team:0,scores:[0,0]},load("plus"));const keep=()=>store("plus",d);
+const today=new Date().toDateString();if(d.day!==today){d.days=d.day===new Date(Date.now()-864e5).toDateString()?d.days:0;d.count=0}
+const say2=t=>{if($("sound").checked&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(t))};
+const panel=el("div","");$("find").before(panel);panel.style.cssText="display:grid;gap:8px";
+const goalText=el("div","",panel),goal=el("div","",panel);goal.id="goal2";el("i","",goal);
+const quick=el("div","",panel);quick.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+function play(k,l){if(!all()[k])return;topic=k;level=l;start()}
+function home(){goalText.textContent=`Daily goal: ${Math.min(d.count,20)}/20 words · ${d.days} day streak`;goal.firstChild.style.width=Math.min(100,d.count*5)+"%";quick.replaceChildren();
+if(d.last)el("button","Repeat last round",quick).onclick=()=>play(...d.last);
+d.recent.filter(k=>all()[k]).forEach(k=>el("button",k,quick).onclick=()=>{draw();[...$("topics").children].find(b=>b.dataset.k===k)?.click()})}
+const oldDraw=draw;draw=()=>{oldDraw();[...$("topics").children].forEach((b,i)=>{b.style.setProperty("--i",Math.min(i,10));if(d.hidden.includes(b.dataset.k))b.hidden=true})};$("find").oninput=draw;
+const tools=el("details","");$("extra").before(tools);$("opts").parentNode.before(tools);el("summary","Party tools",tools);
+const btn=(t,f)=>{const b=el("button",t,tools);b.onclick=f;return b};
+const custom=(name,words)=>{if(!words.length)return;mine[name]=[...new Set(words)];store("topics",mine);topic=name;draw();$("picked").textContent=name;show("level")};
+const picks=el("input","",tools);picks.placeholder="Blend topics: animals, food";
+btn("Make my blend",()=>{const q=picks.value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);custom("My Blend",Object.keys(raw).filter(k=>q.some(x=>k.toLowerCase().includes(x))).flatMap(k=>levels[k].flat()))});
+btn("Practice missed words",()=>custom("Practice",(load("stats").missed||[])));
+btn("Show hidden topics",()=>{d.hidden=[];keep();draw()});
+btn("Share this game",async()=>{try{await navigator.share({title:"Charades",url:location.href})}catch(e){}});
+const opt=(id,t,on)=>{const l=el("label","",tools),c=el("input","",l);c.type="checkbox";c.checked=cfg[id]??on;l.append(t);c.onchange=()=>{cfg[id]=c.checked;store("cfg",cfg)};return c};
+const teams=opt("teams","Team scoreboard",false),bonus=opt("bonus","+10s for 5 in a row",true),voice=opt("voice","Speak the score",false);
+btn("Reset team scores",()=>{d.scores=[0,0];d.team=0;keep()});
+const imp=el("textarea","",tools);imp.placeholder="Restore: Topic: word, word";
+btn("Import backup",()=>{imp.value.split("\n").forEach(r=>{const[n,w]=r.split(":");if(w&&!builtIn[n.trim()])mine[n.trim()]=w.split(",").map(x=>x.trim()).filter(Boolean)});store("topics",mine);draw()});
+btn("Edit selected custom topic",()=>{if(!mine[topic])return;$("name").value=topic;$("words").value=mine[topic].join(", ");show("settings")});
+const info=el("p","");$("picked").after(info);
+$("topics").addEventListener("click",()=>info.textContent=`${new Set(levels[topic]?levels[topic].flat():all()[topic]).size} cards in this deck`);
+el("button","Hide this topic",$("level")).onclick=()=>{d.hidden.push(topic);keep();draw();show("home")};
+let began,prev,best;
+const oldStart=start;start=async()=>{d.last=[topic,level];d.recent=[topic,...d.recent.filter(k=>k!==topic)].slice(0,3);keep();began=0;best=99;await oldStart()};$("again").onclick=start;
+const oldAnswer=answer;answer=ok=>{if(state!=="play")return;const now=Date.now();if(ok)best=Math.min(best,(now-prev)/1000);prev=now;oldAnswer(ok);if(ok&&bonus.checked&&streak&&streak%5===0)left+=10};
+const stars=el("div","");stars.id="stars3";$("score").after(stars);const facts=el("p","");stars.after(facts);
+const oldFinish=finish;finish=()=>{oldFinish();const n=results.filter(r=>r[0]==="✓").length,pct=results.length?Math.round(n/results.length*100):0,mins=began?(Date.now()-began)/60000:1;
+if(!d.count&&n)d.days++;d.day=today;d.count+=n;
+let t=`${pct}% accuracy · ${(n/Math.max(mins,.1)).toFixed(1)} words a minute`+(best<99?` · fastest ${best.toFixed(1)}s`:"");
+if(teams.checked){d.scores[d.team]+=n;t+=` · Team 1: ${d.scores[0]}, Team 2: ${d.scores[1]}. Next: Team ${2-d.team}`;d.team=1-d.team}
+keep();facts.textContent=t;stars.textContent="★★★".slice(0,n>=10?3:n>=5?2:n?1:0)||"☆";[...$("list").children].forEach((c,i)=>c.style.animationDelay=i*60+"ms");
+const head=$("score").textContent;let i=0;const up=setInterval(()=>{if(i>=n){clearInterval(up);$("score").textContent=head}else $("score").textContent=++i+" right"},60);
+if(voice.checked)say2(`Time. ${n} right.`);home()};
+let armedQuit=0;$("quit").onclick=()=>{if(Date.now()-armedQuit<2000){$("quit").textContent="End";finish()}else{armedQuit=Date.now();$("quit").textContent="Tap again";setTimeout(()=>$("quit").textContent="End",2000)}};
+el("button","Surprise topic next",$("end")).onclick=()=>{show("home");$("random").click()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")$("pause").click()});
+setInterval(()=>{if(state==="play"&&!began)began=prev=Date.now();$("play").classList.toggle("low",state==="play"&&left<=10)},200);
+draw();home();
+}
+</script>
+<script>
+{
+const K="\ud83c\udf36\ufe0f Spicy",W="Drunk dumbass|Pissed off chef|Lazy ass|Badass grandma|Hungover as hell|Bitch slap|Shitfaced uncle|Kickass ninja|Hot mess|Ugly ass sweater|Screaming bitch|Dumbass driver|Pain in the ass|Holy shit moment|Smartass kid|Asskisser|Bullshitter|Jackass|Crappy karaoke|Drunk texting|Walk of shame|Flipping someone off|Road rage asshole|Clogging the damn toilet|Stepping in dog shit|Half-assed dancing|Cheap bastard|Pissed pants|Crazy ass ex|Damn hangover|Butt dial|Wedgie from hell|Naked and screwed|Sloppy drunk|Beer belly|Tramp stamp|Bad ass biker|Party pooper bastard|Losing your shit|Freaking the hell out|Booty call|One-night stand|Friends with benefits|Drunk ass wedding toast|Divorce party|Fuck this job|Rage quitting|Mother-in-law from hell|Sexting your boss by mistake|Awkward morning after|Fake orgasm face|Strip poker|Body shots|Beer goggles|Bar fight|Bouncer throwing you out|Puking in an Uber|Tequila regret|Blackout drunk|Drunk tattoo|Vegas wedding|Bachelor party disaster|Stripper pole fail|Walking in on roommates|Terrible pickup line|Getting catfished|Dick move|Shitstorm|Clusterfuck|Dumpster fire|Asshole neighbor|Karen losing her shit|Fucking printer jam|IKEA meltdown|Overdraft panic|Tax audit from hell|Midlife crisis sports car|Sugar daddy|Cougar on the prowl|Silver fox|Thirst trap|Sliding into DMs|Ghosted again|Dry spell|Cold shower|Lap dance|Skinny dipping|Mooning a cop|Streaking|Wardrobe malfunction|Commando|Edible underwear|Fuzzy handcuffs|Mile high club|Love handles|Hickey cover-up|Spooning|Tongue kissing|Pickup artist|Wingman failing|Jealous ex|Stalking your ex online|Crying in the bathroom|Ugly crying drunk|Karaoke meltdown|Shots shots shots|Keg stand|Beer pong|Wine mom|Day drinking|Hair of the dog|Liquid courage|Designated driver babysitting|Drunk online shopping|Kebab at 3am|Losing one shoe|Sleeping in the bathtub|Peeing behind a bar|Hiding from the landlord|Faking a sick day|Hungover Zoom call|Reply-all disaster|Telling your boss to shove it|Office party hookup|HR complaint|Passive-aggressive asshole|Kissing ass|Screwed over|Pissing contest|Shit-eating grin|Scared shitless|Ass backwards|Half-assed apology|Tight ass|Kiss my ass|Up shit creek|Shooting the shit|Bullshit detector|Piece of crap car|Flat tire in the fucking rain|Stubbed toe swearing|Parking rage|Bird shit surprise|Explosive diarrhea|Silent but deadly fart|Plumber's crack|Bikini wax|Brazilian wax regret|Spanx struggle|Bra removal relief|Jockstrap|Thong wedgie|Granny panties|Banana hammock|Morning breath|Snoring like a bastard|Blanket hog|Sleeping on the couch|Silent treatment|Meeting the parents drunk|Cheating at strip poker|Caught snooping|Proposal rejection|Runaway bride|Objecting at a wedding|Drunk best man|Open bar damage|Cash bar outrage|Dad bod|Muffin top|Gym selfie asshole|Flexing in the mirror|Colonoscopy prep|Prostate exam|Mammogram|Pregnancy test panic|Vasectomy|Hot flash|Menopause rage|Viagra commercial|Hemorrhoid cushion|Jury duty bullshit|DMV line hell|Airport security pat-down|Middle seat hell|Screaming baby on a plane|Toddler public meltdown|Diaper blowout|Stepping on a fucking Lego|Assembling a crib at midnight|School pickup road rage|HOA tyrant|Nosy bastard|Gold digger|Deadbeat roommate|Freeloader|Cheap ass date|Splitting the bill fight|Card declined|Sneaking out after sex|Condom shopping awkwardness|Buying lube|Sex shop visit|Vibrator buzzing in luggage|Parents finding your toys|Loud neighbors in bed|Squeaky bed|Netflix and chill|Role play gone wrong|Sexy dance fail|Seductive strawberry eating|Trying to look sexy|Lingerie struggle|Stuck zipper on date|Food poisoning on a date|Toilet clogged at their place|Farting in bed|Dutch oven|Waking up next to a stranger|Forgetting their name|Calling them the wrong name|Shacking up|Moving your shit out|Burning ex's stuff|Keying a car|Throwing a drink|Slamming the door|Flipping the table|Losing your damn keys|Drunk dialing mom|Arguing with a bouncer|Hitting on the bartender|Bathroom line desperation|Puke and rally|Last call panic|Sloppy make-out".split("|");
+const walls=el=>`color-mix(in srgb,${el} 22%,transparent)`;
+const s=document.createElement("style");s.textContent=`html[data-wall="Candy"] body{background-image:repeating-linear-gradient(45deg,${walls("#e4477f")} 0 22px,transparent 22px 44px)}html[data-wall="Checkers"] body{background-image:conic-gradient(${walls("#1668b3")} 25%,transparent 0 50%,${walls("#1668b3")} 0 75%,transparent 0);background-size:52px 52px}html[data-wall="Sunburst"] body{background-image:repeating-conic-gradient(at 50% 20%,${walls("#e8a800")} 0 10deg,transparent 0 20deg)}html[data-wall="Bubbles"] body{background-image:radial-gradient(circle,${walls("#6a3fb5")} 38%,transparent 40%);background-size:70px 70px}#perks{display:flex;flex-wrap:wrap;gap:8px}#perks[hidden]{display:none}#perks button{width:auto}`;document.head.append(s);
+const box=$("perks");["Plain","Candy","Checkers","Sunburst","Bubbles"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cfg.wall=n;store("cfg",cfg);document.documentElement.dataset.wall=n};box.append(b)});
+function perks(on){box.hidden=!on;$("lock").hidden=!on;document.documentElement.dataset.wall=on?cfg.wall||"Plain":"Plain";
+if(on&&!builtIn[K]){raw[K]=W.join();builtIn[K]=W;levels[K]=[W,W,W];ICONS[Object.keys(raw).indexOf(K)]='<path d="M30 12q12 10 0 24T6 42q12-10 12-22t12-8zM30 12l6-8"/>'}
+if(!on&&builtIn[K]){delete builtIn[K];delete raw[K];delete levels[K];if(topic===K)topic=Object.keys(builtIn)[0]}draw()}
+$("unlock").onclick=()=>{if($("code").value.trim()!=="YES2027!"){$("adm").textContent="Wrong code.";return}if(!$("adult").checked){$("adm").textContent="Spicy is 18+ only. Tick the box if that’s true.";return}cfg.admin=cfg.adult=true;store("cfg",cfg);$("code").value="";$("adm").textContent="Admin unlocked.";perks(true)};
+$("lock").onclick=()=>{cfg.admin=false;store("cfg",cfg);$("adm").textContent="Admin locked.";perks(false)};
+perks(!!(cfg.admin&&cfg.adult));
+}
+</script>
+<script>
+{
+const box=$("oneline");box.checked=cfg.oneline!==false;
+function one(e,max){const on=box.checked&&!e.textContent.endsWith("?");e.style.whiteSpace=on?"nowrap":"";e.style.overflowWrap=on?"normal":"";e.style.fontSize="";if(!on)return;
+let f=max||parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=f+"px";while(f>8&&e.scrollWidth>e.clientWidth)e.style.fontSize=(--f)+"px"}
+const oldFit=fit;fit=()=>{const w=$("word");w.style.whiteSpace=w.style.overflowWrap="";oldFit();if(box.checked&&!w.textContent.endsWith("?"))one(w,parseFloat(w.style.fontSize))};
+new MutationObserver(()=>one($("cword"))).observe($("cword"),{childList:true});
+box.onchange=()=>{cfg.oneline=box.checked;store("cfg",cfg)};
 }
 </script>
 </body>
