@@ -325,7 +325,7 @@ $("play").addEventListener("pointerdown",()=>{if(state==="ready"&&!sensed)placed
 function tilt(e){if(e.beta===null||e.gamma===null)return;sensed=true;$("hint").hidden=true;
 const z=Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180);
 if(state==="ready"&&!placed){const up=Math.abs(z)<.35&&Math.abs(Math.sin(e.beta*Math.PI/180))<.45;if(!up)since=0;else if(!since)since=Date.now();else if(Date.now()-since>800)placed=true}
-if(Math.abs(z)<.3)armed=true;else if(armed&&state==="play"&&Math.abs(z)>.65){armed=false;answer((z<0)!==$("flip").checked)}}
+if(Math.abs(z)<.3)armed=true;else if(armed&&state==="play"&&Math.abs(z)>(window.SENS||.65)){armed=false;answer((z<0)!==$("flip").checked)}}
 let perms=null,motion="";
 (async()=>{try{perms=window.claude?await window.claude.use("permissions"):null;if(perms)motion=await perms.state("motion")}catch(e){}
 if(motion==="unavailable")$("msg").textContent="Tilt is off in this app. Open the link in Safari or Chrome to use your sensors."})();
@@ -337,7 +337,7 @@ addEventListener("deviceorientation",tilt);
 try{await document.documentElement.requestFullscreen()}catch(e){}
 try{await screen.orientation.lock("portrait")}catch(e){}
 try{lock=await navigator.wakeLock.request("screen")}catch(e){}
-deck=[];results=[];streak=0;$("pause").textContent="Pause";armed=sensed=false;$("hint").hidden=false;state="ready";show("play");$("play").className="on";let c=+$("count").value||3;left=+$("secs").value||[120,60,30][level];
+deck=[];results=[];streak=0;$("pause").textContent="Pause";armed=sensed=false;$("hint").hidden=false;state="ready";show("play");$("play").className="on";let c=+$("count").value||3;left=+cfg.custom>0?+cfg.custom:+$("secs").value||[120,60,30][level];
 $("time").textContent="Get ready";placed=false;since=0;let shown=false;say("Put the phone on your forehead, screen facing out");
 clearInterval(timer);timer=setInterval(()=>{
 if(state==="pause")return;
@@ -539,7 +539,7 @@ draw();home();
 const K="\ud83c\udf36\ufe0f Spicy",W="Drunk dumbass|Pissed off chef|Lazy ass|Badass grandma|Hungover as hell|Bitch slap|Shitfaced uncle|Kickass ninja|Hot mess|Ugly ass sweater|Screaming bitch|Dumbass driver|Pain in the ass|Holy shit moment|Smartass kid|Asskisser|Bullshitter|Jackass|Crappy karaoke|Drunk texting|Walk of shame|Flipping someone off|Road rage asshole|Clogging the damn toilet|Stepping in dog shit|Half-assed dancing|Cheap bastard|Pissed pants|Crazy ass ex|Damn hangover|Butt dial|Wedgie from hell|Naked and screwed|Sloppy drunk|Beer belly|Tramp stamp|Bad ass biker|Party pooper bastard|Losing your shit|Freaking the hell out|Booty call|One-night stand|Friends with benefits|Drunk ass wedding toast|Divorce party|Fuck this job|Rage quitting|Mother-in-law from hell|Sexting your boss by mistake|Awkward morning after|Fake orgasm face|Strip poker|Body shots|Beer goggles|Bar fight|Bouncer throwing you out|Puking in an Uber|Tequila regret|Blackout drunk|Drunk tattoo|Vegas wedding|Bachelor party disaster|Stripper pole fail|Walking in on roommates|Terrible pickup line|Getting catfished|Dick move|Shitstorm|Clusterfuck|Dumpster fire|Asshole neighbor|Karen losing her shit|Fucking printer jam|IKEA meltdown|Overdraft panic|Tax audit from hell|Midlife crisis sports car|Sugar daddy|Cougar on the prowl|Silver fox|Thirst trap|Sliding into DMs|Ghosted again|Dry spell|Cold shower|Lap dance|Skinny dipping|Mooning a cop|Streaking|Wardrobe malfunction|Commando|Edible underwear|Fuzzy handcuffs|Mile high club|Love handles|Hickey cover-up|Spooning|Tongue kissing|Pickup artist|Wingman failing|Jealous ex|Stalking your ex online|Crying in the bathroom|Ugly crying drunk|Karaoke meltdown|Shots shots shots|Keg stand|Beer pong|Wine mom|Day drinking|Hair of the dog|Liquid courage|Designated driver babysitting|Drunk online shopping|Kebab at 3am|Losing one shoe|Sleeping in the bathtub|Peeing behind a bar|Hiding from the landlord|Faking a sick day|Hungover Zoom call|Reply-all disaster|Telling your boss to shove it|Office party hookup|HR complaint|Passive-aggressive asshole|Kissing ass|Screwed over|Pissing contest|Shit-eating grin|Scared shitless|Ass backwards|Half-assed apology|Tight ass|Kiss my ass|Up shit creek|Shooting the shit|Bullshit detector|Piece of crap car|Flat tire in the fucking rain|Stubbed toe swearing|Parking rage|Bird shit surprise|Explosive diarrhea|Silent but deadly fart|Plumber's crack|Bikini wax|Brazilian wax regret|Spanx struggle|Bra removal relief|Jockstrap|Thong wedgie|Granny panties|Banana hammock|Morning breath|Snoring like a bastard|Blanket hog|Sleeping on the couch|Silent treatment|Meeting the parents drunk|Cheating at strip poker|Caught snooping|Proposal rejection|Runaway bride|Objecting at a wedding|Drunk best man|Open bar damage|Cash bar outrage|Dad bod|Muffin top|Gym selfie asshole|Flexing in the mirror|Colonoscopy prep|Prostate exam|Mammogram|Pregnancy test panic|Vasectomy|Hot flash|Menopause rage|Viagra commercial|Hemorrhoid cushion|Jury duty bullshit|DMV line hell|Airport security pat-down|Middle seat hell|Screaming baby on a plane|Toddler public meltdown|Diaper blowout|Stepping on a fucking Lego|Assembling a crib at midnight|School pickup road rage|HOA tyrant|Nosy bastard|Gold digger|Deadbeat roommate|Freeloader|Cheap ass date|Splitting the bill fight|Card declined|Sneaking out after sex|Condom shopping awkwardness|Buying lube|Sex shop visit|Vibrator buzzing in luggage|Parents finding your toys|Loud neighbors in bed|Squeaky bed|Netflix and chill|Role play gone wrong|Sexy dance fail|Seductive strawberry eating|Trying to look sexy|Lingerie struggle|Stuck zipper on date|Food poisoning on a date|Toilet clogged at their place|Farting in bed|Dutch oven|Waking up next to a stranger|Forgetting their name|Calling them the wrong name|Shacking up|Moving your shit out|Burning ex's stuff|Keying a car|Throwing a drink|Slamming the door|Flipping the table|Losing your damn keys|Drunk dialing mom|Arguing with a bouncer|Hitting on the bartender|Bathroom line desperation|Puke and rally|Last call panic|Sloppy make-out".split("|");
 const walls=el=>`color-mix(in srgb,${el} 22%,transparent)`;
 const s=document.createElement("style");s.textContent=`html[data-wall="Candy"] body{background-image:repeating-linear-gradient(45deg,${walls("#e4477f")} 0 22px,transparent 22px 44px)}html[data-wall="Checkers"] body{background-image:conic-gradient(${walls("#1668b3")} 25%,transparent 0 50%,${walls("#1668b3")} 0 75%,transparent 0);background-size:52px 52px}html[data-wall="Sunburst"] body{background-image:repeating-conic-gradient(at 50% 20%,${walls("#e8a800")} 0 10deg,transparent 0 20deg)}html[data-wall="Bubbles"] body{background-image:radial-gradient(circle,${walls("#6a3fb5")} 38%,transparent 40%);background-size:70px 70px}#perks{display:flex;flex-wrap:wrap;gap:8px}#perks[hidden]{display:none}#perks button{width:auto}`;document.head.append(s);
-const box=$("perks");["Plain","Candy","Checkers","Sunburst","Bubbles"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{cfg.wall=n;store("cfg",cfg);document.documentElement.dataset.wall=n};box.append(b)});
+const box=$("perks");
 function perks(on){box.hidden=!on;$("lock").hidden=!on;document.documentElement.dataset.wall=on?cfg.wall||"Plain":"Plain";
 if(on&&!builtIn[K]){raw[K]=W.join();builtIn[K]=W;levels[K]=[W,W,W];ICONS[Object.keys(raw).indexOf(K)]='<path d="M30 12q12 10 0 24T6 42q12-10 12-22t12-8zM30 12l6-8"/>'}
 if(!on&&builtIn[K]){delete builtIn[K];delete raw[K];delete levels[K];if(topic===K)topic=Object.keys(builtIn)[0]}draw()}
@@ -556,6 +556,69 @@ let f=max||parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=f+"px";whil
 const oldFit=fit;fit=()=>{const w=$("word");w.style.whiteSpace=w.style.overflowWrap="";oldFit();if(box.checked&&!w.textContent.endsWith("?"))one(w,parseFloat(w.style.fontSize))};
 new MutationObserver(()=>one($("cword"))).observe($("cword"),{childList:true});
 box.onchange=()=>{cfg.oneline=box.checked;store("cfg",cfg)};
+}
+</script>
+<script>
+{
+const R=Math.random,el=(t,h,p)=>{const e=document.createElement(t);e.textContent=h;p&&p.append(e);return e};
+const WALLS="Galaxy,#080726,#24104f,star,#fff|Bubbles,#033b5c,#0a7ca0,rise,#bff|Snowfall,#152c4a,#35597f,snow,#fff|Fireflies,#06210f,#123f24,fly,#e8ff6a|Lava Lamp,#240414,#4a0a2a,blob,#ff5a36|Rain,#111a24,#26384a,rain,#9cd4ff|Sunset Drive,#2b0a4a,#c8437a,grid,#ffd23f|Aurora,#031525,#06303a,wave,#4dffb8|Neon Grid,#05010f,#1b0440,grid,#ff3df2|Gold Rush,#1a1203,#4a3305,snow,#ffd45a|Hearts,#3a0620,#8a1548,heart,#ff8fbd|Embers,#140503,#3d0d05,rise,#ff8a2a|Warp Speed,#000,#0a0a2a,warp,#cfe0ff|Matrix,#000,#021a08,rain,#3dff6e|Disco,#12002b,#2b0052,disco,#fff|Ripples,#04253a,#0b4f6c,ring,#7fe7ff|Sakura,#3b1530,#7a3560,petal,#ffc1da|Equalizer,#0b0b1e,#1d1d45,bars,#5df2d6|Comets,#02030d,#141a3d,comet,#9fd0ff|Prism,#14081f,#3a1450,ray,#ff9de2".split("|").map(s=>s.split(","));
+const cv=el("canvas","",document.body);cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none";const c=cv.getContext("2d");
+const P=[...Array(60)].map(()=>({x:R(),y:R(),z:.3+R(),a:R()*7}));let W=null,t=0,last=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}addEventListener("resize",size);size();
+function paint(now){requestAnimationFrame(paint);if(!W||now-last<33)return;last=now;const speed=cfg.freeze?0:+(cfg.speed||1);t+=.03*speed;const w=cv.width,h=cv.height,[,a,b,k,col]=W;
+const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,a);g.addColorStop(1,b);c.globalAlpha=1;c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle=c.strokeStyle=col;c.lineWidth=2;
+const dot=(x,y,r)=>{c.beginPath();c.arc(x,y,Math.max(0,r),0,7);c.fill()},line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()};
+if(k==="grid"){c.globalAlpha=.8;dot(w/2,h*.55,w*.22);c.fillStyle=b;c.fillRect(0,h*.55,w,h);c.globalAlpha=.45;for(let i=-8;i<=8;i++)line(w/2,h*.55,w/2+i*w*.22,h);for(let i=0;i<9;i++){const q=((i+t)%9)/9;line(0,h*.55+q*q*h*.45,w,h*.55+q*q*h*.45)}return}
+if(k==="wave"){for(let j=0;j<5;j++){c.globalAlpha=.18;c.lineWidth=40;c.beginPath();for(let x=0;x<=w;x+=20)c.lineTo(x,h*(.15+j*.17)+Math.sin(x/90+t+j)*45);c.stroke()}return}
+if(k==="bars"){c.globalAlpha=.3;for(let i=0;i<16;i++){const v=h*(.08+.25*Math.abs(Math.sin(t*2+i*1.7)));c.fillRect(i*w/16+3,h-v,w/16-6,v)}return}
+if(k==="ray"){for(let i=0;i<14;i++){c.globalAlpha=.14;c.fillStyle=`hsl(${i*26+t*20} 80% 65%)`;c.beginPath();c.moveTo(w/2,h*.3);const q=i*.45+t*.2;c.arc(w/2,h*.3,h*1.2,q,q+.2);c.fill()}return}
+P.forEach((p,i)=>{let x=p.x*w,y=p.y*h,r=p.z*4;c.globalAlpha=.55;
+if(k==="star"){c.globalAlpha=.3+.7*Math.abs(Math.sin(t+p.a));dot(x,y,r/2)}
+else if(k==="rise"){y=((p.y-t*.04*p.z)%1+1)%1*h;c.beginPath();c.arc(x+Math.sin(t+p.a)*12,y,r*2,0,7);c.stroke()}
+else if(k==="snow"||k==="petal"||k==="heart"){y=(p.y+t*.04*p.z)%1*h;x+=Math.sin(t+p.a)*24;if(k==="heart"){c.font=r*5+"px serif";c.fillText("♥",x,y)}else if(k==="petal"){c.beginPath();c.ellipse(x,y,r*2,r,p.a+t,0,7);c.fill()}else dot(x,y,r)}
+else if(k==="rain"){y=(p.y+t*.4*p.z)%1*h;line(x,y,x,y+22*p.z)}
+else if(k==="fly"){x+=Math.sin(t*.7+p.a)*40;y+=Math.cos(t*.5+p.a*2)*40;c.globalAlpha=.15;dot(x,y,r*4);c.globalAlpha=Math.abs(Math.sin(t+p.a));dot(x,y,r)}
+else if(k==="blob"&&i<9){c.globalAlpha=.35;dot(x+Math.sin(t*.3+p.a)*60,h/2+Math.sin(t*.2*p.z+p.a*3)*h*.55,40+p.z*50)}
+else if(k==="warp"){const q=(p.y+t*.12*p.z)%1,d=q*q*Math.max(w,h),u=Math.cos(p.a*3+i),v=Math.sin(p.a*3+i);line(w/2+u*d,h/2+v*d,w/2+u*d*1.12,h/2+v*d*1.12)}
+else if(k==="disco"){c.fillStyle=`hsl(${i*37+t*60} 90% 60%)`;c.globalAlpha=.3;dot(x+Math.cos(t+i)*30,y+Math.sin(t+i)*30,r*4)}
+else if(k==="ring"&&i<12){const q=(t*.15+p.a)%1;c.globalAlpha=(1-q)*.6;c.beginPath();c.arc(x,y,q*120,0,7);c.stroke()}
+else if(k==="comet"&&i<14){const q=(p.x+t*.08*p.z)%1.3;x=q*w;y=p.y*h*.8+q*120;c.globalAlpha=.8;line(x,y,x-60*p.z,y-22*p.z);dot(x,y,r/1.5)}})}
+requestAnimationFrame(paint);
+const css=el("style","",document.head);css.textContent=`html{background:var(--bg)}html.wall{--bg:#14122b;--ink:#fff}html.wall body{background:transparent}html.wall body::before{content:none}html.wall section.on,html.wall #play,html.wall #drive.on{background:transparent!important}html.wall #home>p,html.wall label{text-shadow:0 1px 4px #000}html.tiltonly #pass,html.tiltonly #right{pointer-events:none}.walls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.walls[hidden]{display:none}#xb textarea{min-height:40dvh}`;
+function wall(n){const w=WALLS.findIndex(x=>x[0]===n);W=w<0||(w>=8&&!cfg.admin)?null:WALLS[w];cv.hidden=!W;document.documentElement.classList.toggle("wall",!!W)}
+const set=(k,v)=>{cfg[k]=v;store("cfg",cfg)};
+const free=el("div","");free.className="walls";$("perks").closest("details").before(el("h2","Animated backgrounds"),free);$("perks").className="walls";
+[["Off"],...WALLS].forEach((x,i)=>{const b=el("button",x[0],i>8?$("perks"):free);if(x[1]){b.style.background=`linear-gradient(135deg,${x[2]},${x[4]})`;b.style.color="#fff";b.style.textShadow="0 1px 3px #000"}b.onclick=()=>{set("bg",x[0]);wall(x[0])}});
+$("unlock").addEventListener("click",()=>setTimeout(()=>wall(cfg.bg)));$("lock").addEventListener("click",()=>setTimeout(()=>wall(cfg.bg)));
+const more=el("details","");$("done").before(more);el("summary","More options",more);
+const check=(k,t)=>{const l=el("label","",more),i=el("input","",l);i.type="checkbox";i.checked=!!cfg[k];l.append(t);i.onchange=()=>{set(k,i.checked);apply2()}};
+const pickN=(k,t,o)=>{const l=el("label",t,more),s=el("select","",l);s.className="plain";o.forEach(([v,n])=>s.add(new Option(n,v)));s.value=cfg[k]??o[0][0];s.onchange=()=>{set(k,s.value);apply2()}};
+const num=(id,t)=>{const i=el("input","",more);i.id=id;i.type="number";i.inputMode="numeric";i.placeholder=t;i.value=cfg[id]||"";i.onchange=()=>set(id,i.value)};
+function apply2(){window.SENS=+(cfg.sens||.65);document.documentElement.classList.toggle("tiltonly",!!cfg.tiltonly)}
+check("shuffle","New background every round");check("freeze","Freeze background motion");pickN("speed","Background speed",[["1","Normal"],["0.4","Calm"],["2.5","Fast"]]);
+check("guard","Block accidental double taps");check("tiltonly","Tilt only (no side taps)");pickN("sens","Tilt sensitivity",[["0.65","Normal"],["0.45","High"],["0.8","Low"]]);
+check("count321","Speak the countdown");check("warn","Speak “ten seconds”");num("custom","Custom round seconds");num("target","Word goal per round");
+const b=(t,f,p=more)=>{const x=el("button",t,p);x.type="button";x.onclick=f;return x};
+const say2=m=>window.speechSynthesis&&speechSynthesis.speak(new SpeechSynthesisUtterance(m));
+const out=el("p","",more);const pickOne=a=>a[R()*a.length|0];
+b("Flip a coin",()=>out.textContent=pickOne(["Heads","Tails"]));
+const who=el("input","",more);who.placeholder="Player names, with commas";b("Who goes next?",()=>{const n=who.value.split(",").map(s=>s.trim()).filter(Boolean);out.textContent=n.length?pickOne(n)+" is up!":"Type some names first."});
+b("Loser’s forfeit",()=>out.textContent=pickOne(["Do a chicken dance","Sing a chorus","Talk like a robot next round","Ten star jumps","Compliment everyone","Speak in rhymes for a minute"]));
+b("Full screen",()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}));
+const box=(title,text)=>{$("xt").textContent=title;const a=el("textarea","");a.readOnly=true;a.value=text;$("xb").replaceChildren(a);show("extra")};
+const q=el("input","",more);q.placeholder="Find a word";b("Find which decks have it",()=>{const v=q.value.trim().toLowerCase();const hit=Object.keys(all()).filter(k=>(levels[k]?levels[k].flat():all()[k]).some(w=>w.toLowerCase()===v));out.textContent=hit.join(", ")||"Not found."});
+b("See cards in this deck",()=>box(topic,[...new Set(levels[topic]?levels[topic].flat():all()[topic])].join("\n")),$("level"));
+b("Surprise level",()=>{level=R()*3|0;start()},$("level"));
+const best=el("p","",$("level"));$("topics").addEventListener("click",()=>{const s=load("best");best.textContent="Best: "+["Easy","Normal","Death"].map((n,i)=>n+" "+(s[topic+i]||0)).join(" · ")});
+let tap=0,spoke;const oa=answer;answer=ok=>{if(state!=="play"||(cfg.guard&&Date.now()-tap<600))return;tap=Date.now();oa(ok)};
+const os=start;start=async()=>{if(cfg.shuffle){const n=pickOne(WALLS.slice(0,cfg.admin?20:8))[0];set("bg",n);wall(n)}await os()};$("again").onclick=start;
+let shown=0,extraN=0;const note=el("p","");$("list").before(note);
+const of=finish;finish=()=>{const lastW=state==="play"?word:"";of();shown=results.filter(r=>r[0]==="✓").length;extraN=0;tally();lastB.hidden=!lastW;lastB.onclick=()=>{extraN++;lastB.hidden=true;tally()}};$("quit").addEventListener("click",()=>{});
+function tally(){const n=shown+extraN,g=+cfg.target;note.textContent=`Final score: ${n}`+(g?(n>=g?" · Goal hit!":` · ${g-n} short of goal`):"")}
+const row=el("div","");row.className="row";$("list").before(row);const lastB=b("Count last word",null,row);b("+1",()=>{extraN++;tally()},row);b("−1",()=>{if(shown+extraN>0)extraN--;tally()},row);
+b("Copy word list",async()=>{try{await navigator.clipboard.writeText(results.join("\n"))}catch(e){}},$("end"));
+let prevT;setInterval(()=>{if(state==="play"&&cfg.warn&&left===10&&prevT!==10)say2("Ten seconds");prevT=left;const n=$("word").textContent;if(state==="ready"&&cfg.count321&&/^\d+$/.test(n)&&n!==spoke){say2(n)}spoke=n},200);
+apply2();wall(cfg.bg);
 }
 </script>
 </body>
