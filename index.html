@@ -395,7 +395,7 @@ $("cquit").onclick=()=>show("home");
 <script>
 {
 const MIX="Mega Mix";builtIn[MIX]=[...new Set(Object.values(levels).flatMap(l=>l[0]))];levels[MIX]=[0,1,2].map(i=>[...new Set(Object.values(levels).flatMap(l=>l[i]||[]))]);
-let st=Object.assign({games:0,right:0,streak:0,car:0,perfect:0,hist:[],fav:[],ban:[],missed:[]},load("stats"));const save=()=>store("stats",st);
+let st=Object.assign({games:0,right:0,streak:0,car:0,perfect:0,hist:[],fav:[],ban:[],missed:[]},load("stats"));const save=()=>store("stats",st);window.fixStats=x=>{st.right=Math.max(0,st.right+x);save();if(window.fixTeam)fixTeam(x)};
 const svg=p=>`<svg viewBox="0 0 48 48" aria-hidden="true">${p}</svg>`,dot=(bg,t="",f="")=>`<span class="sw" style="background:${bg};color:#fff;font-family:${f}">${t}</span>`;
 const clock=(v,m)=>{const a=Math.min(.999,v/m)*6.283;return svg(`<circle cx="24" cy="24" r="20"/><path fill="#e4472f" d="M24 24V6A18 18 0 ${a>3.14?1:0} 1 ${24+18*Math.sin(a)} ${24-18*Math.cos(a)}z"/>`)};
 const bars=n=>svg([0,1,2].map(i=>`<rect x="${6+i*14}" y="${30-i*11}" width="9" height="${14+i*11}" style="fill:${i<n?"#e4472f":"#fffdf6"}"/>`).join(""));
@@ -489,7 +489,7 @@ addEventListener("resize",turn);addEventListener("orientationchange",()=>setTime
 el("div","Charades",document.body).id="splash";setTimeout(()=>$("splash").remove(),1800);
 el("div","",document.body).id="prog";addEventListener("scroll",()=>$("prog").style.width=scrollY/Math.max(1,document.body.scrollHeight-innerHeight)*100+"%");
 addEventListener("pointerdown",e=>{if(e.target.closest("button")&&!e.target.closest("#play,#drive")){const r=el("i","",document.body);r.className="ripple";r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";setTimeout(()=>r.remove(),500)}});
-let d=Object.assign({day:"",count:0,days:0,recent:[],hidden:[],last:null,team:0,scores:[0,0]},load("plus"));const keep=()=>store("plus",d);
+let d=Object.assign({day:"",count:0,days:0,recent:[],hidden:[],last:null,team:0,scores:[0,0]},load("plus"));const keep=()=>store("plus",d);window.fixTeam=x=>{d.count=Math.max(0,d.count+x);if(cfg.teams)d.scores[1-d.team]=Math.max(0,d.scores[1-d.team]+x);keep()};
 const today=new Date().toDateString();if(d.day!==today){d.days=d.day===new Date(Date.now()-864e5).toDateString()?d.days:0;d.count=0}
 const say2=t=>{if($("sound").checked&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(t))};
 const panel=el("div","");$("find").before(panel);panel.style.cssText="display:grid;gap:8px";
@@ -526,7 +526,7 @@ if(!d.count&&n)d.days++;d.day=today;d.count+=n;
 let t=`${pct}% accuracy · ${(n/Math.max(mins,.1)).toFixed(1)} words a minute`+(best<99?` · fastest ${best.toFixed(1)}s`:"");
 if(teams.checked){d.scores[d.team]+=n;t+=` · Team 1: ${d.scores[0]}, Team 2: ${d.scores[1]}. Next: Team ${2-d.team}`;d.team=1-d.team}
 keep();facts.textContent=t;stars.textContent="★★★".slice(0,n>=10?3:n>=5?2:n?1:0)||"☆";[...$("list").children].forEach((c,i)=>c.style.animationDelay=i*60+"ms");
-const head=$("score").textContent;let i=0;const up=setInterval(()=>{if(i>=n){clearInterval(up);$("score").textContent=head}else $("score").textContent=++i+" right"},60);
+
 if(voice.checked)say2(`Time. ${n} right.`);home()};
 let armedQuit=0;$("quit").onclick=()=>{if(Date.now()-armedQuit<2000){$("quit").textContent="End";finish()}else{armedQuit=Date.now();$("quit").textContent="Tap again";setTimeout(()=>$("quit").textContent="End",2000)}};
 el("button","Surprise topic next",$("end")).onclick=()=>{show("home");$("random").click()};
@@ -615,7 +615,7 @@ let tap=0,spoke;const oa=answer;answer=ok=>{if(state!=="play"||(cfg.guard&&Date.
 const os=start;start=async()=>{if(cfg.shuffle){const n=pickOne(WALLS.slice(0,cfg.admin?20:8))[0];set("bg",n);wall(n)}await os()};$("again").onclick=start;
 let shown=0,extraN=0;const note=el("p","");$("list").before(note);
 const of=finish;finish=()=>{const lastW=state==="play"?word:"";of();shown=results.filter(r=>r[0]==="✓").length;extraN=0;tally();lastB.hidden=!lastW;lastB.onclick=()=>{extraN++;lastB.hidden=true;tally()}};$("quit").addEventListener("click",()=>{});
-function tally(){const n=shown+extraN,g=+cfg.target;note.textContent=`Final score: ${n}`+(g?(n>=g?" · Goal hit!":` · ${g-n} short of goal`):"")}
+window.retally=()=>tally();function tally(){const n=results.filter(r=>r[0]==="✓").length+extraN,g=+cfg.target;note.textContent=`Final score: ${n}`+(g?(n>=g?" · Goal hit!":` · ${g-n} short of goal`):"")}
 const row=el("div","");row.className="row";$("list").before(row);const lastB=b("Count last word",null,row);b("+1",()=>{extraN++;tally()},row);b("−1",()=>{if(shown+extraN>0)extraN--;tally()},row);
 b("Copy word list",async()=>{try{await navigator.clipboard.writeText(results.join("\n"))}catch(e){}},$("end"));
 let prevT;setInterval(()=>{if(state==="play"&&cfg.warn&&left===10&&prevT!==10)say2("Ten seconds");prevT=left;const n=$("word").textContent;if(state==="ready"&&cfg.count321&&/^\d+$/.test(n)&&n!==spoke){say2(n)}spoke=n},200);
@@ -635,6 +635,14 @@ const od=draw;draw=()=>{od();$("topics").prepend(...[...$("topics").children].fi
 const k="\ud83c\udf54 Food and Stores",L=["McDonald’s,Subway,Starbucks,KFC,Walmart,Target,Wendy’s,Domino’s,Chipotle,IKEA,Costco,Dunkin’,Chick-fil-A,Burger King,Taco Bell,Pizza Hut,Dairy Queen,Home Depot,Best Buy,Amazon,Aldi,Walgreens,CVS,GameStop,Claire’s,IHOP,Sonic,Applebee’s,Olive Garden,Dollar Tree", "Popeyes,Arby’s,Panera,Chili’s,Denny’s,Hooters,Outback,Five Guys,In-N-Out,Shake Shack,Panda Express,Little Caesars,Papa John’s,Krispy Kreme,Baskin-Robbins,Cold Stone,Jamba,Kroger,Safeway,Publix,Lowe’s,Macy’s,Kohl’s,Nordstrom,Marshalls,Ross,Sephora,Ulta,PetSmart,Michaels", "Whataburger,Culver’s,Zaxby’s,Raising Cane’s,Jack in the Box,Carl’s Jr,Hardee’s,White Castle,Del Taco,Qdoba,Wingstop,Buffalo Wild Wings,Red Lobster,Cracker Barrel,Waffle House,Cheesecake Factory,Texas Roadhouse,Tim Hortons,Auntie Anne’s,Cinnabon,Trader Joe’s,Whole Foods,Sam’s Club,Meijer,H-E-B,Big Lots,Barnes & Noble,Foot Locker,Hot Topic,AutoZone"].map(s=>s.split(","));raw[k]="x";levels[k]=L;builtIn[k]=L[0];
 ICONS[Object.keys(raw).indexOf(k)]='<path d="M7 20q2-14 17-14t17 14z"/><path d="M6 27q6 6 12 0t12 0t12 0"/><path d="M8 34h32q0 9-8 9H16q-8 0-8-9z"/>';
 draw();
+}
+</script>
+<script>
+{
+const of=finish;finish=()=>{const key=topic+level,before=load("best")[key]||0;of();
+[...$("list").children].forEach((b,i)=>{const show=()=>{const ok=results[i][0]==="✓";b.textContent=results[i]+(ok?"  (tap if wrong)":"  (tap if right)")};show();
+b.onclick=()=>{const ok=results[i][0]!=="✓";results[i]=(ok?"✓ ":"– ")+results[i].slice(2);show();const n=results.filter(r=>r[0]==="✓").length;
+const best=load("best");best[key]=Math.max(before,n);store("best",best);window.fixStats(ok?1:-1);$("score").textContent=n+" right";window.retally()}})};
 }
 </script>
 </body>
